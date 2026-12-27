@@ -1,42 +1,63 @@
+<div align="center">
+
 # OledCurtain
 
-[中文说明](README.zh-CN.md)
+**Blank only your laptop's OLED panel after idle — keep your external monitor, projector, and background tasks running.**
 
-A tiny (~37 KB), zero-dependency Windows tray utility that **blanks only your laptop's OLED panel** with pure `#000000` black after idle — without sleeping, locking, or blanking your external monitor/projector.
+[![Release](https://img.shields.io/github/v/release/FeiFeibuzhidao/OledCurtain?label=release)](https://github.com/FeiFeibuzhidao/OledCurtain/releases/latest)
+[![Build](https://github.com/FeiFeibuzhidao/OledCurtain/actions/workflows/build.yml/badge.svg)](https://github.com/FeiFeibuzhidao/OledCurtain/actions/workflows/build.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-0078D6.svg)
+![Size](https://img.shields.io/badge/size-~37%20KB-brightgreen.svg)
 
-## Why?
+**[中文说明](README.zh-CN.md)** · **[Download Latest Release](https://github.com/FeiFeibuzhidao/OledCurtain/releases/latest)** · **[Report Issue](https://github.com/FeiFeibuzhidao/OledCurtain/issues)**
 
-Windows' built-in display timeout turns off **all** monitors at once and triggers S0 Modern Standby (locking the screen and suspending background tasks). On an OLED laptop, pure `#000000` pixels emit zero light, so a non-activating borderless black curtain gives you:
+</div>
 
-- **Per-display idle blanking** — keep working/watching on your projector or external monitor while your laptop OLED rests.
-- **Background tasks keep running** — holds `ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED` only when multi-monitor or plugged in on AC (single display on battery falls back to normal OS power saving).
-- **Video-playback detection** — uses Windows CoreAudio (`IAudioSessionManager2` + peak meter) and true-fullscreen detection so watching videos in browsers or players won't trigger blanking, while pure music apps (Spotify, NetEase Cloud Music, etc.) still let the OLED turn off.
-- **Tiny & transparent** — single C# source file compiled with Windows' built-in .NET Framework `csc.exe`. No Electron, no background service, no telemetry, no internet access.
+---
+
+## Why OledCurtain?
+
+Windows' built-in screen timeout turns off **every** connected display at once and triggers S0 Modern Standby (locking the screen and pausing background work). On OLED panels, pure `#000000` pixels physically emit zero light — so a non-activating borderless black curtain solves this cleanly in ~37 KB:
+
+| Behavior | Windows Display Timeout | OledCurtain |
+| --- | :---: | :---: |
+| Blank laptop OLED only, keep external display / projector live | No | **Yes** |
+| Avoid S0 Modern Standby lock while plugged in or dual-screen | No | **Yes** |
+| Skip blanking during video playback (incl. muted fullscreen) | Partial | **Yes** |
+| Still blank when only music apps are playing (Spotify, etc.) | No | **Yes** |
+| Incoming toast notifications keep screen dark | No | **Yes** |
+| Footprint & dependencies | Built-in | **~37 KB, zero deps** |
 
 ## Features
 
-- Automatically targets the built-in laptop panel (via `QueryDisplayConfig`), or pick any monitor manually from the tray menu.
-- Global hotkey **`Ctrl + Alt + H`** to manually blank/wake anytime (doesn't clash with Windows HDR's `Win + Alt + B`).
-- Wake by moving the cursor back onto the blanked display, clicking it, or pressing any key in single-screen mode.
-- Does **not** steal keyboard focus from your external monitor (`WS_EX_NOACTIVATE`).
-- Per-Monitor DPI v2 aware (exact full pixel coverage on mixed 175% / 150% setups) with rounded corners disabled via DWM.
-- Covers the taskbar and stays topmost; incoming toast notifications cannot wake the panel.
-- Bilingual UI (auto-detects Chinese / English, or set `Language=en|zh`).
-- Optional startup toggle (off by default).
+- **Smart target selection**: Auto-detects the built-in laptop panel via `QueryDisplayConfig` (`INTERNAL` / `eDP`), or pick any display manually from the tray menu.
+- **Video-playback detection**: Reads Windows CoreAudio (`IAudioSessionManager2` + peak meter) across active audio endpoints plus true-fullscreen edge matching — pauses blanking for browsers and video players, ignores music-only players.
+- **Non-intrusive overlay**: Never steals keyboard focus (`WS_EX_NOACTIVATE`), covers the taskbar, disables Win11 rounded corners via DWM, and handles mixed-DPI setups (`Per-Monitor DPI v2`).
+- **Quick controls**: Global hotkey **`Ctrl + Alt + H`** to blank/wake anytime (doesn't clash with Windows HDR's `Win + Alt + B`). Wake by moving the cursor back onto the target screen, clicking it, or pressing any key in single-screen mode.
+- **Power-aware**: Holds `ES_SYSTEM_REQUIRED | ES_DISPLAY_REQUIRED` only on multi-monitor setups or single-screen AC power. On single-screen battery, it steps aside for normal OS power saving.
+- **Clean & private**: Single C# source file compiled with Windows' built-in `.NET Framework 4.x csc.exe`. No Electron, no background service, no telemetry, no network access.
+- **Bilingual UI**: Automatically switches between English and Chinese (`Language=auto|en|zh`), with an optional startup toggle (off by default).
 
-## Build from Source
+## Quick Start
 
-Requires only Windows 10/11 (uses the built-in `.NET Framework 4.x csc.exe`):
+### Option 1: Download the Binary
+1. Grab `OledCurtain.exe` from the [Latest Release](https://github.com/FeiFeibuzhidao/OledCurtain/releases/latest).
+2. Double-click to run — a small moon-monitor icon appears in the system tray.
+3. Right-click the tray icon to pick timeout, target screen, or options, or press **`Ctrl + Alt + H`** to test immediately.
+
+### Option 2: Build from Source
+Requires only Windows 10/11 (uses the built-in `.NET Framework 4.x csc.exe`, no extra SDKs):
 
 ```powershell
 .\build.ps1
 ```
 
-This creates `dist\OledCurtain.exe` (~37 KB). Run it directly — a moon-monitor icon will appear in your system tray.
+Outputs `dist\OledCurtain.exe` (~37 KB).
 
 ## Configuration (`settings.ini`)
 
-Created automatically next to `OledCurtain.exe` when you change a tray setting (see [settings.example.ini](settings.example.ini)):
+Automatically created next to `OledCurtain.exe` when you change a tray setting (see [settings.example.ini](settings.example.ini)):
 
 | Key | Default | Description |
 | --- | --- | --- |
@@ -46,21 +67,23 @@ Created automatically next to `OledCurtain.exe` when you change a tray setting (
 | `SkipDuringVideo` | `True` | Pause auto-blanking during video playback on the target screen |
 | `TargetMonitor` | `auto` | `auto` (internal/primary) or a specific GDI name like `\\.\DISPLAY1` |
 | `Language` | `auto` | `auto`, `en`, or `zh` |
-| `ExtraVideoApps` | *(empty)* | Extra comma-separated process names (no `.exe`) treated as video apps |
-| `ExcludedApps` | *(empty)* | Process names to exclude from video detection |
+| `ExtraVideoApps` | *(empty)* | Extra comma-separated process names (without `.exe`) treated as video apps |
+| `ExcludedApps` | *(empty)* | Process names to always exclude from video detection |
 
 ## Diagnostic Mode
+
+If video detection or monitor targeting behaves unexpectedly, run:
 
 ```powershell
 .\dist\OledCurtain.exe --probe probe.txt
 ```
 
-Writes detected monitors, power state, active audio sessions, and video match result to `probe.txt` without starting the tray app.
+This writes detected displays, AC power state, active audio sessions, and the video match result to `probe.txt` without launching the tray icon.
 
 ## Notes
 
-- This covers the screen with `#000000` black pixels (which physically turn off on OLED panels). On LCD panels, the backlight remains on.
-- `OledCurtain` intentionally does not lock the workstation — press `Win + L` when leaving your laptop unattended in public spaces.
+- `#000000` black physically turns off pixels on **OLED** displays. On LCD screens, the backlight stays lit.
+- `OledCurtain` intentionally does not lock your workstation — press `Win + L` when leaving your laptop unattended in public spaces.
 
 ## License
 
