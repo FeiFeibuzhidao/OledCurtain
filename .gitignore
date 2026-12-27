@@ -1,0 +1,7 @@
+dist/
+*.exe
+*.pdb
+settings.ini
+*.log
+probe*.txt
+.vs/
